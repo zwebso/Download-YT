@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YT Downloader</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --surface2: #252525;
+      --border: #333;
+      --text: #e8e8e8;
+      --text2: #999;
+      --accent: #ff4444;
+      --accent-hover: #ff6666;
+      --green: #22c55e;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      color: var(--text2);
+      font-size: 14px;
+      margin-bottom: 32px;
+    }
+
+    .container { width: 100%; max-width: 640px; }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="text"]:focus { border-color: var(--accent); }
+    input[type="text"]::placeholder { color: var(--text2); }
+
+    button {
+      padding: 14px 24px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .video-preview {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .video-preview img {
+      width: 180px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .video-meta { flex: 1; min-width: 0; }
+    .video-meta h3 { font-size: 16px; margin-bottom: 8px; line-height: 1.4; }
+    .video-meta p { color: var(--text2); font-size: 13px; margin-bottom: 4px; }
+
+    .options {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    select {
+      padding: 10px 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--text2);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    .btn-download {
+      margin-left: auto;
+      padding: 10px 28px;
+      font-size: 14px;
+    }
+
+    .progress-section { margin-top: 16px; }
+
+    .progress-bar-bg {
+      height: 6px;
+      background: var(--surface2);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .progress-bar-fill.done { background: var(--green); }
+
+    .progress-text {
+      font-size: 13px;
+      color: var(--text2);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .status-downloading { background: rgba(255, 68, 68, 0.15); color: var(--accent); }
+    .status-processing { background: rgba(234, 179, 8, 0.15); color: #eab308; }
+    .status-done { background: rgba(34, 197, 94, 0.15); color: var(--green); }
+    .status-error { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+
+    .save-link {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 20px;
+      background: var(--green);
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: opacity 0.2s;
+    }
+
+    .save-link:hover { opacity: 0.85; }
+
+    .history-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text2);
+    }
+
+    .file-list { list-style: none; }
+
+    .file-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    .file-list li:last-child { border-bottom: none; }
+    .file-list .file-name { color: var(--text); word-break: break-all; }
+    .file-list .file-size { color: var(--text2); flex-shrink: 0; margin-left: 12px; }
+
+    .error-msg { color: #ef4444; font-size: 14px; margin-top: 8px; }
+    .hidden { display: none; }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--text2);
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 520px) {
+      .video-preview { flex-direction: column; }
+      .video-preview img { width: 100%; }
+      .options { flex-direction: column; align-items: stretch; }
+      .btn-download { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <h1><span>YT</span> Downloader</h1>
+  <p class="subtitle">Paste a YouTube URL and download locally</p>
+
+  <div class="container">
+    <div class="input-group">
+      <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=..." autofocus>
+      <button id="fetchBtn" onclick="fetchInfo()">Fetch</button>
+    </div>
+
+    <div id="errorBox" class="error-msg hidden"></div>
+
+    <div id="previewCard" class="card hidden">
+      <div class="video-preview">
+        <img id="thumb" src="" alt="thumbnail">
+        <div class="video-meta">
+          <h3 id="title"></h3>
+          <p id="channel"></p>
+          <p id="duration"></p>
+          <p id="views"></p>
+        </div>
+      </div>
+      <div class="options">
+        <select id="resSelect"><option value="">Best quality</option></select>
+        <label><input type="checkbox" id="audioOnly"> Audio only</label>
+        <button class="btn-download" id="dlBtn" onclick="startDownload()">Download</button>
+      </div>
+
+      <div id="progressSection" class="progress-section hidden">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar"></div>
+        </div>
+        <div class="progress-text">
+          <span id="progressStatus"></span>
+          <span id="progressPct"></span>
+        </div>
+        <a id="saveLink" class="save-link hidden" href="#">Save to device</a>
+      </div>
+    </div>
+
+    <div id="historySection" class="card hidden">
+      <div class="history-title">Downloaded Files</div>
+      <ul class="file-list" id="fileList"></ul>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    let currentJobId = null;
+    let pollTimer = null;
+
+    document.addEventListener('DOMContentLoaded', loadHistory);
+    $('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') fetchInfo(); });
+
+    async function fetchInfo() {
+      const url = $('urlInput').value.trim();
+      if (!url) return;
+
+      $('fetchBtn').disabled = true;
+      $('fetchBtn').innerHTML = '<span class="spinner"></span>Fetching';
+      $('errorBox').classList.add('hidden');
+      $('previewCard').classList.add('hidden');
+
+      try {
+        const res = await fetch('/api/info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || 'Failed to fetch info');
+
+        $('thumb').src = data.thumbnail || '';
+        $('title').textContent = data.title;
+        $('channel').textContent = data.channel;
+        $('duration').textContent = `Duration: ${data.duration}`;
+        $('views').textContent = `Views: ${(data.view_count || 0).toLocaleString()}`;
+
+        const sel = $('resSelect');
+        sel.innerHTML = '<option value="">Best quality</option>';
+        (data.resolutions || []).forEach(r => {
+          sel.innerHTML += `<option value="${r}">${r}p</option>`;
+        });
+
+        $('progressSection').classList.add('hidden');
+        $('saveLink').classList.add('hidden');
+        $('dlBtn').disabled = false;
+        $('previewCard').classList.remove('hidden');
+      } catch (err) {
+        $('errorBox').textContent = err.message;
+        $('errorBox').classList.remove('hidden');
+      } finally {
+        $('fetchBtn').disabled = false;
+        $('fetchBtn').textContent = 'Fetch';
+      }
+    }
+
+    async function startDownload() {
+      const url = $('urlInput').value.trim();
+      const resolution = $('resSelect').value || null;
+      const audioOnly = $('audioOnly').checked;
+
+      $('dlBtn').disabled = true;
+      $('dlBtn').innerHTML = '<span class="spinner"></span>Starting';
+      $('progressSection').classList.remove('hidden');
+      $('saveLink').classList.add('hidden');
+      $('progressBar').style.width = '0%';
+      $('progressBar').classList.remove('done');
+
+      try {
+        const res = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url, resolution: resolution ? parseInt(resolution) : null, audio_only: audioOnly }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+
+        currentJobId = data.job_id;
+        pollProgress();
+      } catch (err) {
+        $('errorBox').textContent = err.message;
+        $('errorBox').classList.remove('hidden');
+        $('dlBtn').disabled = false;
+        $('dlBtn').textContent = 'Download';
+      }
+    }
+
+    function pollProgress() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        if (!currentJobId) return;
+
+        try {
+          const res = await fetch(`/api/status/${currentJobId}`);
+          const data = await res.json();
+
+          $('progressBar').style.width = data.progress + '%';
+
+          if (data.status === 'downloading') {
+            $('progressStatus').innerHTML = `<span class="status-badge status-downloading">Downloading</span> ${data.speed || ''} — ETA ${data.eta || ''}`;
+            $('progressPct').textContent = data.progress + '%';
+          } else if (data.status === 'processing') {
+            $('progressStatus').innerHTML = '<span class="status-badge status-processing">Processing</span>';
+            $('progressPct').textContent = '100%';
+          } else if (data.status === 'done') {
+            clearInterval(pollTimer);
+            $('progressBar').classList.add('done');
+            $('progressStatus').innerHTML = '<span class="status-badge status-done">Complete</span>';
+            $('progressPct').textContent = '100%';
+            $('saveLink').href = `/api/file/${currentJobId}`;
+            $('saveLink').classList.remove('hidden');
+            $('dlBtn').disabled = false;
+            $('dlBtn').textContent = 'Download';
+            loadHistory();
+          } else if (data.status === 'error') {
+            clearInterval(pollTimer);
+            $('progressStatus').innerHTML = `<span class="status-badge status-error">Error</span> ${data.error}`;
+            $('dlBtn').disabled = false;
+            $('dlBtn').textContent = 'Download';
+          }
+        } catch (_) {}
+      }, 500);
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch('/api/history');
+        const files = await res.json();
+        const list = $('fileList');
+        list.innerHTML = '';
+
+        if (files.length === 0) {
+          $('historySection').classList.add('hidden');
+          return;
+        }
+
+        files.forEach(f => {
+          const li = document.createElement('li');
+          li.innerHTML = `<span class="file-name">${f.name}</span><span class="file-size">${f.size}</span>`;
+          list.appendChild(li);
+        });
+
+        $('historySection').classList.remove('hidden');
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>
